@@ -1,0 +1,219 @@
+-- Coloque este script em StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local localPlayer = Players.LocalPlayer
+
+-- ========== VARIÁVEIS ==========
+local posicaoSalva = nil
+local modo = "marcar" -- "marcar" ou "teleportar"
+local ativo = true
+
+-- ========== FUNÇÃO PARA MARCAR POSIÇÃO ==========
+local function marcarPosicao()
+    local character = localPlayer.Character
+    if not character then return false end
+    
+    local rootPart = character:FindFirstChild("HumanoidRootPart")
+    if not rootPart then return false end
+    
+    posicaoSalva = rootPart.Position
+    return true
+end
+
+-- ========== FUNÇÃO PARA TELEPORTAR ==========
+local function teleportar()
+    if not posicaoSalva then return false end
+    
+    local character = localPlayer.Character
+    if not character then return false end
+    
+    local rootPart = character:FindFirstChild("HumanoidRootPart")
+    if not rootPart then return false end
+    
+    -- Teleportar para a posição salva
+    rootPart.CFrame = CFrame.new(posicaoSalva)
+    return true
+end
+
+-- ========== TECLA F ==========
+UserInputService.InputBegan:Connect(function(input)
+    if not ativo then return end
+    
+    if input.KeyCode == Enum.KeyCode.F then
+        if modo == "marcar" then
+            -- Primeiro F: marcar posição
+            if marcarPosicao() then
+                modo = "teleportar"
+                -- Atualizar texto do botão
+                if statusText then
+                    statusText.Text = "📍 POSIÇÃO MARCADA!\nAperte F para teleportar"
+                    statusText.TextColor3 = Color3.fromRGB(100, 255, 100)
+                end
+                if floatingBtn then
+                    floatingBtn.BackgroundColor3 = Color3.fromRGB(0, 200, 100)
+                    task.wait(0.2)
+                    floatingBtn.BackgroundColor3 = Color3.fromRGB(100, 50, 150)
+                end
+                print("✅ Posição marcada em:", posicaoSalva)
+            else
+                print("❌ Não foi possível marcar posição")
+            end
+        else
+            -- Segundo F: teleportar
+            if teleportar() then
+                -- Feedback visual
+                if statusText then
+                    statusText.Text = "✨ TELEPORTADO! ✨\nAperte F para marcar nova posição"
+                    statusText.TextColor3 = Color3.fromRGB(255, 200, 100)
+                end
+                if floatingBtn then
+                    floatingBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 100)
+                    task.wait(0.2)
+                    floatingBtn.BackgroundColor3 = Color3.fromRGB(100, 50, 150)
+                end
+                print("✅ Teleportado para:", posicaoSalva)
+                
+                -- Resetar modo para marcar nova posição
+                modo = "marcar"
+                posicaoSalva = nil
+                
+                -- Resetar texto após 2 segundos
+                task.wait(2)
+                if statusText and not posicaoSalva then
+                    statusText.Text = "📍 APERTE F PARA MARCAR\nPosição atual"
+                    statusText.TextColor3 = Color3.fromRGB(255, 255, 255)
+                end
+            else
+                print("❌ Falha ao teleportar")
+            end
+        end
+    end
+end)
+
+-- ========== INTERFACE SIMPLES ==========
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "TeleportSystem"
+screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
+screenGui.ResetOnSpawn = false
+
+-- Painel principal
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 260, 0, 110)
+mainFrame.Position = UDim2.new(0.5, -130, 0.7, 0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 35)
+mainFrame.BackgroundTransparency = 0.1
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.Parent = screenGui
+
+-- Cantos arredondados
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 12)
+corner.Parent = mainFrame
+
+-- Título
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 35)
+title.Position = UDim2.new(0, 0, 0, 0)
+title.Text = "📍 TELEPORT SYSTEM"
+title.TextColor3 = Color3.fromRGB(0, 200, 255)
+title.BackgroundColor3 = Color3.fromRGB(30, 30, 50)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 16
+title.Parent = mainFrame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 12)
+titleCorner.Parent = title
+
+-- Texto de status
+local statusText = Instance.new("TextLabel")
+statusText.Size = UDim2.new(1, -20, 0, 45)
+statusText.Position = UDim2.new(0, 10, 0, 40)
+statusText.Text = "📍 APERTE F PARA MARCAR\nPosição atual"
+statusText.TextColor3 = Color3.fromRGB(255, 255, 255)
+statusText.BackgroundTransparency = 1
+statusText.Font = Enum.Font.GothamBold
+statusText.TextSize = 13
+statusText.TextScaled = true
+statusText.Parent = mainFrame
+
+-- Botão reset (limpar marcação)
+local resetBtn = Instance.new("TextButton")
+resetBtn.Size = UDim2.new(0, 80, 0, 25)
+resetBtn.Position = UDim2.new(1, -90, 1, -30)
+resetBtn.Text = "LIMPAR"
+resetBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+resetBtn.BorderSizePixel = 0
+resetBtn.Font = Enum.Font.GothamBold
+resetBtn.TextSize = 11
+resetBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+resetBtn.Parent = mainFrame
+
+local resetCorner = Instance.new("UICorner")
+resetCorner.CornerRadius = UDim.new(0, 6)
+resetCorner.Parent = resetBtn
+
+resetBtn.MouseButton1Click:Connect(function()
+    posicaoSalva = nil
+    modo = "marcar"
+    statusText.Text = "📍 APERTE F PARA MARCAR\nPosição atual"
+    statusText.TextColor3 = Color3.fromRGB(255, 255, 255)
+    print("🔄 Marcação limpa!")
+    
+    -- Feedback
+    resetBtn.BackgroundColor3 = Color3.fromRGB(100, 255, 100)
+    task.wait(0.2)
+    resetBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+end)
+
+-- ========== BOTÃO FLUTUANTE ==========
+local floatingBtn = Instance.new("TextButton")
+floatingBtn.Size = UDim2.new(0, 60, 0, 60)
+floatingBtn.Position = UDim2.new(1, -75, 0.5, -30)
+floatingBtn.Text = "📍"
+floatingBtn.TextSize = 30
+floatingBtn.BackgroundColor3 = Color3.fromRGB(100, 50, 150)
+floatingBtn.BorderSizePixel = 0
+floatingBtn.Font = Enum.Font.GothamBold
+floatingBtn.Parent = screenGui
+
+local floatCorner = Instance.new("UICorner")
+floatCorner.CornerRadius = UDim.new(1, 0)
+floatCorner.Parent = floatingBtn
+
+-- Mostrar/esconder painel
+local painelVisivel = true
+floatingBtn.MouseButton1Click:Connect(function()
+    painelVisivel = not painelVisivel
+    mainFrame.Visible = painelVisivel
+    
+    if painelVisivel then
+        floatingBtn.BackgroundColor3 = Color3.fromRGB(100, 50, 150)
+    else
+        floatingBtn.BackgroundColor3 = Color3.fromRGB(50, 150, 100)
+    end
+end)
+
+-- ========== NOTIFICAÇÃO DE CARREGAMENTO ==========
+local notificacao = Instance.new("TextLabel")
+notificacao.Size = UDim2.new(0, 300, 0, 40)
+notificacao.Position = UDim2.new(0.5, -150, 0.3, 0)
+notificacao.Text = "✅ TELEPORT SYSTEM CARREGADO!\nAperte F para marcar, aperte F novamente para teleportar"
+notificacao.TextColor3 = Color3.fromRGB(100, 255, 100)
+notificacao.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+notificacao.BackgroundTransparency = 0.6
+notificacao.Font = Enum.Font.GothamBold
+notificacao.TextSize = 12
+notificacao.TextScaled = true
+notificacao.Parent = screenGui
+
+task.wait(3)
+notificacao:TweenSize(UDim2.new(0, 0, 0, 0), "Out", "Quad", 0.5, true)
+task.wait(0.5)
+notificacao:Destroy()
+
+print("✅ Teleport System carregado!")
+print("📍 Aperte F para marcar posição, aperte F novamente para teleportar")
